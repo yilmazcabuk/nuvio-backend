@@ -67,6 +67,26 @@ Edge functions handle health checks, account deletion, TV sign-in, and tracker
 sign-in. A function that needs administrative access first verifies either the
 signed-in account or a one-time sign-in code.
 
+Each function under `volumes/functions/<name>/` separates its pure HTTP/domain
+handler (`handler.ts` or `router.ts`) from the Deno/Supabase composition root
+(`index.ts`) and shares HTTP, CORS, validation, and Supabase client helpers from
+`volumes/functions/_shared/`. The `main` router strictly validates function
+names and blocks direct invocation of reserved or internal directories such as
+`main` and `_shared`.
+
+## Operations CLI and testing
+
+The `./nuvio` entry point orchestrates setup, domain switching, upgrades, and
+operations by sourcing modular POSIX shell libraries in `scripts/lib/`:
+
+- `scripts/lib/common.sh`: `.env` access, secret/key resolution, and input validation
+- `scripts/lib/network.sh`: domain, reverse-proxy, and listening-port checks
+- `scripts/lib/database.sh`: migration execution, instance settings, and avatar seeding
+- `scripts/lib/doctor.sh`: service health checks, discovery verification, and credentials
+- `scripts/lib/backup.sh`: PostgreSQL and Storage backup/restore workflows
+
+Fast unit tests that do not require Docker live in `tests/unit/` (`sh tests/unit/cli.test.sh` and `node --test tests/unit/edge-functions.test.mjs`). End-to-end Docker Compose smoke tests live in `tests/smoke-*.sh` and `tests/assert-schema.sh`.
+
 ## Network ports
 
 | Port | Use |
