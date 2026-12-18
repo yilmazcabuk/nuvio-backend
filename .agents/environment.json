@@ -1,0 +1,3 @@
+{
+  "install": "for cmd in docker openssl curl node python3; do command -v \"$cmd\" >/dev/null 2>&1 || { echo \"Missing required tool: $cmd\" >&2; exit 1; }; done && docker compose version >/dev/null && mkdir -p volumes/db/data volumes/storage && sh tests/unit/cli.test.sh && node --test tests/unit/edge-functions.test.mjs"
+}
