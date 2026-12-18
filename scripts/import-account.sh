@@ -5,35 +5,11 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
+# shellcheck source=scripts/lib/common.sh
+. "$ROOT/scripts/lib/common.sh"
+
 DEFAULT_NUVIO_CLOUD_URL="https://api.nuvio.tv"
 DEFAULT_NUVIO_CLOUD_PUBLISHABLE_KEY="sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN"
-
-die() {
-    echo "Error: $*" >&2
-    exit 1
-}
-
-env_value() {
-    grep "^$1=" .env | head -n 1 | cut -d= -f2-
-}
-
-validate_http_url() {
-    value=$1
-    label=$2
-    case "$value" in
-        ""|*[[:space:]]*) die "$label must be an http:// or https:// URL without spaces" ;;
-        http://*|https://*) ;;
-        *) die "$label must be an http:// or https:// URL" ;;
-    esac
-}
-
-validate_header_token() {
-    value=$1
-    label=$2
-    case "$value" in
-        ""|*[!A-Za-z0-9._-]*) die "$label has an invalid value" ;;
-    esac
-}
 
 json_string() {
     jq -Rs .

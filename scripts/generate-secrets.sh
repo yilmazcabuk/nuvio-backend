@@ -5,35 +5,14 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
-[ -f .env ] || { echo "Error: .env does not exist" >&2; exit 1; }
-command -v openssl >/dev/null 2>&1 || { echo "Error: openssl is required" >&2; exit 1; }
+# shellcheck source=scripts/lib/common.sh
+. "$ROOT/scripts/lib/common.sh"
+
+[ -f .env ] || die ".env does not exist"
+require_command openssl "openssl is required"
 
 base64_url_encode() {
     openssl enc -base64 -A | tr '+/' '-_' | tr -d '='
-}
-
-set_env() {
-    key=$1
-    value=$2
-    temp_env=$(mktemp ./.env.tmp.XXXXXX)
-    found=0
-
-    while IFS= read -r line || [ -n "$line" ]; do
-        case "$line" in
-            "$key="*)
-                printf '%s=%s\n' "$key" "$value"
-                found=1
-                ;;
-            *) printf '%s\n' "$line" ;;
-        esac
-    done < .env > "$temp_env"
-
-    if [ "$found" -eq 0 ]; then
-        printf '%s=%s\n' "$key" "$value" >> "$temp_env"
-    fi
-
-    chmod 600 "$temp_env"
-    mv "$temp_env" .env
 }
 
 jwt_secret=$(openssl rand -hex 32)
