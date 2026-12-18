@@ -3,6 +3,8 @@
 # Custom entrypoint for Kong that builds Lua expressions for request-transformer
 # and performs environment variable substitution in the declarative config.
 
+set -eu
+
 # Build Lua expressions for translating opaque API keys to asymmetric JWTs.
 # When opaque keys are not configured (empty env vars), expressions fall through
 # to legacy-only behavior - just passing apikey as-is.
@@ -13,17 +15,17 @@
 #   3. If apikey matches publishable key -> set anon asymmetric JWT internal "API key"
 #   4. Fallback: pass apikey as-is (legacy HS256 JWT)
 
-if [ -n "$SUPABASE_SECRET_KEY" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then
+if [ -n "${SUPABASE_SECRET_KEY:-}" ] && [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
     # Opaque keys configured -> full translation expressions
     export NUVIO_PUBLIC_API_KEY="$SUPABASE_PUBLISHABLE_KEY"
-    export LUA_AUTH_EXPR="\$((headers.authorization ~= nil and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or (headers.apikey == '$SUPABASE_SECRET_KEY' and 'Bearer $SERVICE_ROLE_KEY_ASYMMETRIC') or (headers.apikey == '$SUPABASE_PUBLISHABLE_KEY' and 'Bearer $ANON_KEY_ASYMMETRIC') or headers.apikey)"
+    export LUA_AUTH_EXPR="\$((headers.authorization ~= nil and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or (headers.apikey == '$SUPABASE_SECRET_KEY' and 'Bearer ${SERVICE_ROLE_KEY_ASYMMETRIC:-}') or (headers.apikey == '$SUPABASE_PUBLISHABLE_KEY' and 'Bearer ${ANON_KEY_ASYMMETRIC:-}') or headers.apikey)"
 
     # Realtime WebSocket: reads from query_params.apikey (supabase-js sends apikey
     # via query string), outputs to x-api-key header which Realtime checks first.
-    export LUA_RT_WS_EXPR="\$((query_params.apikey == '$SUPABASE_SECRET_KEY' and '$SERVICE_ROLE_KEY_ASYMMETRIC') or (query_params.apikey == '$SUPABASE_PUBLISHABLE_KEY' and '$ANON_KEY_ASYMMETRIC') or query_params.apikey)"
+    export LUA_RT_WS_EXPR="\$((query_params.apikey == '$SUPABASE_SECRET_KEY' and '${SERVICE_ROLE_KEY_ASYMMETRIC:-}') or (query_params.apikey == '$SUPABASE_PUBLISHABLE_KEY' and '${ANON_KEY_ASYMMETRIC:-}') or query_params.apikey)"
 else
     # Legacy API keys, not sb_ API keys -> pass apikey through unchanged
-    export NUVIO_PUBLIC_API_KEY="$SUPABASE_ANON_KEY"
+    export NUVIO_PUBLIC_API_KEY="${SUPABASE_ANON_KEY:-}"
     export LUA_AUTH_EXPR="\$((headers.authorization ~= nil and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or headers.apikey)"
     export LUA_RT_WS_EXPR="\$(query_params.apikey)"
 fi
